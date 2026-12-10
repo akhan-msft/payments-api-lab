@@ -1,0 +1,17 @@
+# Module 4: prod deploy, gated by the GitHub 'prod' environment (required reviewer, main only).
+name: deploy-prod
+on: [workflow_dispatch]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PROD }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az group update -n rg-payments-prod --tags lastDeploy=${GITHUB_SHA::7} -o none && echo "prod updated"

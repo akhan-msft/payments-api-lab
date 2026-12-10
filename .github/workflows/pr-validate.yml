@@ -1,0 +1,20 @@
+# Module 4: pull requests use a READ-ONLY identity. The write step must fail.
+name: pr-validate
+on: [pull_request]
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_PR }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Read (should SUCCEED)
+        run: az group show -n rg-payments-dev --query tags
+      - name: Write (should FAIL - Reader role)
+        continue-on-error: true
+        run: az group update -n rg-payments-dev --tags fromPR=true -o none

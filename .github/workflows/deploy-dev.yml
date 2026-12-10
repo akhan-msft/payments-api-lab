@@ -1,0 +1,26 @@
+# Modules 2, 3, 5, 6: secretless deploy to dev. The prod step is EXPECTED to fail (RBAC).
+name: deploy-dev
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  deploy:
+    if: ${{ vars.AZURE_CLIENT_ID_DEV != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID_DEV }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Who am I?
+        run: az account show --query "{type:user.type}" -o table
+      - name: Deploy to dev (should SUCCEED)
+        run: az group update -n rg-payments-dev --tags lastDeploy=${GITHUB_SHA::7} deployedBy=${GITHUB_REPOSITORY#*/} -o none && echo "dev updated"
+      - name: Try prod (should FAIL with AuthorizationFailed)
+        continue-on-error: true
+        run: az group update -n rg-payments-prod --tags lastDeploy=${GITHUB_SHA::7} -o none
